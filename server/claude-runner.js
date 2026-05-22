@@ -115,8 +115,12 @@ export function spawnAgentRun({ runDir, taskPrompt }) {
       emitter.emit('event', { kind: 'status', status: 'running' });
     } else if (obj.type === 'assistant') {
       for (const block of obj.message?.content || []) {
-        if (block.type === 'text' && block.text?.trim()) {
-          emitter.emit('event', { kind: 'text', text: block.text.trim() });
+        if (block.type === 'text') {
+          // Hide the machine-readable result block from the activity log.
+          const text = (block.text || '')
+            .replace(/<FLOWSCOUT_RESULT>[\s\S]*?<\/FLOWSCOUT_RESULT>/g, '')
+            .trim();
+          if (text) emitter.emit('event', { kind: 'text', text });
         } else if (block.type === 'tool_use') {
           emitter.emit('event', {
             kind: 'tool',

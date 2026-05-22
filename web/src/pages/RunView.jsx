@@ -10,6 +10,40 @@ const STATUS_TONE = {
   stopped: 'slate',
 };
 
+const URL_SPLIT = /(https?:\/\/[^\s)<>"']+)/g;
+
+/** Render text with bare URLs turned into clickable links. */
+function Linkify({ text }) {
+  return String(text || '')
+    .split(URL_SPLIT)
+    .map((part, i) =>
+      /^https?:\/\//.test(part) ? (
+        <a
+          key={i}
+          href={part}
+          target="_blank"
+          rel="noreferrer"
+          className="break-all text-amber-300 underline underline-offset-2 hover:text-amber-200"
+        >
+          {part}
+        </a>
+      ) : (
+        part
+      ),
+    );
+}
+
+const stripResult = (t) =>
+  String(t || '').replace(/<FLOWSCOUT_RESULT>[\s\S]*?<\/FLOWSCOUT_RESULT>/g, '').trim();
+
+/** A human label for an artifact button, derived from the URL. */
+function artifactLabel(url = '') {
+  if (/figma\.com/.test(url)) return 'Open FigJam diagram';
+  if (/notion\.so/.test(url)) return 'Open Notion document';
+  if (/docs\.google\.com/.test(url)) return 'Open Google Doc';
+  return 'Open document';
+}
+
 function toolGlyph(tool = '') {
   if (tool === 'Bash') return '❯';
   if (tool === 'Write' || tool === 'Edit') return '✎';
@@ -39,9 +73,11 @@ function EventRow({ ev }) {
     );
   }
   if (ev.kind === 'text') {
+    const text = stripResult(ev.text);
+    if (!text) return null;
     return (
       <div className="border-l-2 border-slate-700 py-1 pl-3 text-sm leading-relaxed whitespace-pre-wrap text-slate-300">
-        {ev.text}
+        <Linkify text={text} />
       </div>
     );
   }
@@ -66,18 +102,23 @@ function ResultPanel({ detail }) {
   return (
     <div className="space-y-5">
       {(artifacts.figma || artifacts.notion) && (
-        <div className="flex flex-wrap gap-3">
-          {artifacts.figma && (
-            <a href={artifacts.figma} target="_blank" rel="noreferrer">
-              <Button>Open FigJam diagram ↗</Button>
-            </a>
-          )}
-          {artifacts.notion && (
-            <a href={artifacts.notion} target="_blank" rel="noreferrer">
-              <Button variant="secondary">Open Notion document ↗</Button>
-            </a>
-          )}
-        </div>
+        <Card className="p-5">
+          <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Deliverables
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {artifacts.figma && (
+              <a href={artifacts.figma} target="_blank" rel="noreferrer">
+                <Button>{artifactLabel(artifacts.figma)} ↗</Button>
+              </a>
+            )}
+            {artifacts.notion && (
+              <a href={artifacts.notion} target="_blank" rel="noreferrer">
+                <Button variant="secondary">{artifactLabel(artifacts.notion)} ↗</Button>
+              </a>
+            )}
+          </div>
+        </Card>
       )}
 
       {summary && (
@@ -85,7 +126,9 @@ function ResultPanel({ detail }) {
           <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
             Summary
           </div>
-          <p className="text-sm leading-relaxed text-slate-300">{summary}</p>
+          <p className="text-sm leading-relaxed text-slate-300">
+            <Linkify text={summary} />
+          </p>
           {coverage && (
             <p className="mt-2 text-xs text-slate-500">Coverage estimate: {coverage}</p>
           )}

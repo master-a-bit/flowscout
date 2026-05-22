@@ -36,9 +36,9 @@ await app.register(mcpRoutes);
 await app.register(runsRoutes);
 await app.register(memoryRoutes);
 
-// Run artifacts (screenshots) — served read-only from the data directory.
+// Run artifacts (screenshots) — served read-only from the runs directory.
 await app.register(fastifyStatic, {
-  root: DATA_DIR,
+  root: join(DATA_DIR, 'runs'),
   prefix: '/api/runs-files/',
   decorateReply: false,
 });
